@@ -1,4 +1,5 @@
 import { useState } from "react"
+import PropTypes from "prop-types"
 
 const containerStlye ={
     display:'flex',
@@ -9,15 +10,35 @@ const starContainerStlye ={
     display:'flex',
     gap:"4px"
 }
-const textStlye = {
-    lineHeight:"1px",
-    margin:"0",
+
+StarRating.propTypes={
+    maxStar: PropTypes.number,
+    messages: PropTypes.array,
+    defaultRating: PropTypes.number,
+    onSetRating: PropTypes.func,
+    color: PropTypes.string,
+    size: PropTypes.number,
 }
-export default function StarRating({ maxStar=5 }){
-    const [rating, setRating] = useState(0);
-    const [tempRating, setTempRating] = useState(0);
+
+export default function StarRating({ 
+    maxStar=5,
+    color="#fcc419",
+    size=48,
+    messages=[],
+    defaultRating=0,
+    onSetRating
+}){
+    const [rating, setRating] = useState(defaultRating);
+    const [tempRating, setTempRating] = useState(0);    
+    const textStlye = {
+        lineHeight:"1",
+        margin:"0",
+        color,
+        fontSize:`${size / 1.5}px`
+    }
     function handleRating(rating){
-        setRating(rating)
+        setRating(rating);
+        onSetRating(rating);     
     }
     return (
         <div style={containerStlye}>
@@ -32,7 +53,11 @@ export default function StarRating({ maxStar=5 }){
                   />
                 ))}
             </div>
-            <p style={textStlye}>{tempRating|| rating || ""}</p>
+            <p style={textStlye}>
+                {messages.length === maxStar
+                ? messages[tempRating ? tempRating - 1 : rating - 1]
+                : tempRating || rating || ""}
+            </p>
         </div>
     )
 }
@@ -41,15 +66,19 @@ const starStyle = {
     cursor:'pointer'
 }
 const star = {
-  fontSize: "20px",
+  fontSize: "40px",
   lineHeight: "1",
-  display: "inline-block"
+  display: "inline-block",
+ color:"#fcc419",
+}
+const fill = {
+    color:"#fcc419",
 }
 function Star({onRate, full, onHoverIn, onHoverOut}){
     return(
         <span role="button" style={starStyle} onClick={onRate} onMouseEnter={(onHoverIn)} onMouseLeave={(onHoverOut)}>
             { full ? 
-                <span style={star}>★</span>
+                <span style={{ ...star, ...fill }}>★</span>
             :   <span style={star}>☆</span> 
             }        
         </span>
