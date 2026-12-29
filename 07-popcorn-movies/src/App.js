@@ -246,4 +246,3 @@ function WatchedMovies({ movie }) {
     </li>
   )
 }
-
