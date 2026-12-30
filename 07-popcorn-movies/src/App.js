@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const tempMovieData = [
   {
@@ -50,10 +50,36 @@ const tempWatchedData = [
 const average = (arr) =>
   arr.reduce((acc, cur, i, arr) => acc + cur / arr.length, 0);
 
+const KEY = "ca9ade6a";
 export default function App() {
-  const [movies, setMovies] = useState(tempMovieData);
-  const [isOpen2, setIsOpen2] = useState(true);
-  const [watched, setWatched] = useState(tempWatchedData);
+  const [movies, setMovies] = useState([]);
+  const [isOpen2, setIsOpen2] = useState([]);
+  const [watched, setWatched] = useState([]);
+  const [isloading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
+  // use Effect
+
+  useEffect(function () {
+    async function fetchMovies() {
+        try{setIsLoading(true);
+        const res = await fetch(
+            `http://www.omdbapi.com/?apikey=${KEY}&s=Parasite`
+        );
+        if(!res.ok) throw new Error("Something went wrong with fetching movies")
+        const data = await res.json();
+        setMovies(data.Search);
+        }
+        catch(err){
+          console.log(err.message)
+          setError(err.message)
+        }
+        finally{
+          setIsLoading(false)
+        }
+      }
+    fetchMovies();    
+}, []);
+
   return (
     <>
       <Navbar>
@@ -63,7 +89,10 @@ export default function App() {
       </Navbar>
       <Main>
         <Box>
-          <MovieList movies={movies} />
+          {/* {isloading ? <Loader /> : <MovieList movies={movies} />} */}
+          {isloading && <Loader />}
+          {!isloading && !error && <MovieList movies={movies}  />}
+          {error && <ErrorMessage message={error} />}
         </Box>
         <Box>
           <WatchedSummery watched={watched} />
@@ -88,6 +117,20 @@ function Navbar({ children }) {
     <nav className="nav-bar">
       {children}
     </nav>
+  )
+}
+
+function Loader(){
+  return(
+    <p className="loader">Loading...</p>
+  )
+}
+
+function ErrorMessage({message}){
+  return(
+    <p className="error">
+      <span>🤔</span>{message}  
+    </p>
   )
 }
 
