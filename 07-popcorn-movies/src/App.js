@@ -52,22 +52,51 @@ const average = (arr) =>
 
 const KEY = "ca9ade6a";
 export default function App() {
+  const [query, setQuery] = useState("");
   const [movies, setMovies] = useState([]);
   const [isOpen2, setIsOpen2] = useState([]);
   const [watched, setWatched] = useState([]);
   const [isloading, setIsLoading] = useState(false)
-  const [error, setError] = useState("")
-  // use Effect
+  const [error, setError] = useState(" ");
+  const [selectedId, setSelectedId] = useState(null)
+  const tempQuery="Parasite"
+  
+  // use Effect // dependency array
+
+  // useEffect(function () {
+  //   console.log("After initial render")
+  // }, []);
+
+  // useEffect(function () {
+  //   console.log("During every render")
+  // });
+  // useEffect(function () {
+  //   console.log("D")
+  // }, [query]);
+  // console.log("During Render");
+
+  function handleSelectedMovie(id){
+    setSelectedId((selectedId) => selectedId === id ? null : id);
+  }
+
+  function handleCloseMovie(){
+    setSelectedId(null);
+  }
 
   useEffect(function () {
     async function fetchMovies() {
-        try{setIsLoading(true);
+        try{
+          setIsLoading(true);
+          setError("");
         const res = await fetch(
-            `http://www.omdbapi.com/?apikey=${KEY}&s=Parasite`
+            `http://www.omdbapi.com/?apikey=${KEY}&s=${query}`
         );
-        if(!res.ok) throw new Error("Something went wrong with fetching movies")
+        if(!res.ok) throw new Error("Something went wrong with fetching movies");
+
         const data = await res.json();
+        if (data.Response === "False") throw new Error("Movie not found");
         setMovies(data.Search);
+        console.log(data);
         }
         catch(err){
           console.log(err.message)
@@ -77,26 +106,36 @@ export default function App() {
           setIsLoading(false)
         }
       }
+      if (query.length < 3){
+        setMovies([]);
+        setError("");
+        return;
+      }
+      
     fetchMovies();    
-}, []);
+}, [query]);
 
   return (
     <>
       <Navbar>
         <Logo />
-        <Search />
+        <Search query={query} setQuery={setQuery} />
         <NumResult movies={movies} />
       </Navbar>
       <Main>
         <Box>
           {/* {isloading ? <Loader /> : <MovieList movies={movies} />} */}
           {isloading && <Loader />}
-          {!isloading && !error && <MovieList movies={movies}  />}
+          {!isloading && !error && <MovieList movies={movies} onSelectedMovie={handleSelectedMovie}  />}
           {error && <ErrorMessage message={error} />}
         </Box>
         <Box>
-          <WatchedSummery watched={watched} />
-          <WatchMovieList watched={watched} />
+         {selectedId ? ( <MovieDetails selectedId={selectedId} onCloseMovie={handleCloseMovie} /> ) : (
+          <>
+              <WatchedSummery watched={watched} />
+              <WatchMovieList watched={watched} />
+          </>
+          )}
         </Box>
       </Main>
     </>
@@ -134,8 +173,7 @@ function ErrorMessage({message}){
   )
 }
 
-function Search() {
-  const [query, setQuery] = useState("");
+function Search({query, setQuery}) {
   return (
     <input
       className="search"
@@ -202,19 +240,19 @@ function Box({ children }) {
 //   )
 // }
 
-function MovieList({ movies }) {
+function MovieList({ movies ,onSelectedMovie }) {
   return (
-    <ul className="list">
+    <ul className="list list-movies">
       {movies?.map((movie) => (
-        <Movie movie={movie} key={movie.imdbID} />
+        <Movie movie={movie} key={movie.imdbID} onSelectedMovie={onSelectedMovie} />
       ))}
     </ul>
   )
 }
 
-function Movie({ movie }) {
+function Movie({ movie , onSelectedMovie}) {
   return (
-    <li>
+    <li onClick={() => onSelectedMovie(movie.imdbID)}>
       <img src={movie.Poster} alt={`${movie.Title} poster`} />
       <h3>{movie.Title}</h3>
       <div>
@@ -227,6 +265,14 @@ function Movie({ movie }) {
   )
 }
 
+function MovieDetails({selectedId, onCloseMovie}){
+  return (
+    <div className="details">
+      <button className="btn-back" onClick={onCloseMovie} ><span>&larr;</span></button>
+      <p>{selectedId}</p>
+    </div>
+  )
+}
 
 function WatchedSummery({ watched }) {
   const avgImdbRating = average(watched.map((movie) => movie.imdbRating));
