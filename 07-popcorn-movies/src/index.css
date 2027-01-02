@@ -50,8 +50,8 @@ body {
 }
 
 .box {
-  width: 42rem;
-  max-width: 42rem;
+  width: 50rem;
+  max-width: 50rem;
   background-color: var(--color-background-500);
   border-radius: 0.9rem;
   overflow: hidden;
@@ -138,7 +138,12 @@ body {
 .list {
   list-style: none;
   padding: 0.8rem 0;
-  overflow: hidden;
+  overflow: auto;
+  height: 600px;
+}
+
+::-webkit-scrollbar{
+  width: 5px;
 }
 
 .list-watched {
@@ -257,6 +262,7 @@ body {
 
 .details img {
   width: 33%;
+  border-radius: 5px;
 }
 
 .details-overview {

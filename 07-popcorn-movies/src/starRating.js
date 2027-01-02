@@ -26,7 +26,7 @@ export default function StarRating({
     size=48,
     messages=[],
     defaultRating=0,
-    onSetRating
+    onSetRating,
 }){
     const [rating, setRating] = useState(defaultRating);
     const [tempRating, setTempRating] = useState(0);    
@@ -66,7 +66,7 @@ const starStyle = {
     cursor:'pointer'
 }
 const star = {
-  fontSize: "40px",
+  fontSize: "16px",
   lineHeight: "1",
   display: "inline-block",
  color:"#fcc419",

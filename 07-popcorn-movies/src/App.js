@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import StarRating from "./starRating";
 
 const tempMovieData = [
   {
@@ -82,25 +83,35 @@ export default function App() {
   function handleCloseMovie(){
     setSelectedId(null);
   }
+  function handleAddWatched(movie){
+    setWatched((watched)=>[...watched,movie]);
+  }
+  function handleDeleteWatched(id){
+    setWatched((watched) => watched.filter(movie => movie.imdbID !== id));
+  }
 
   useEffect(function () {
+    const controller = new AbortController();
     async function fetchMovies() {
         try{
           setIsLoading(true);
           setError("");
         const res = await fetch(
-            `http://www.omdbapi.com/?apikey=${KEY}&s=${query}`
+            `http://www.omdbapi.com/?apikey=${KEY}&s=${query}`,{signal:controller.signal}
         );
         if(!res.ok) throw new Error("Something went wrong with fetching movies");
 
         const data = await res.json();
         if (data.Response === "False") throw new Error("Movie not found");
         setMovies(data.Search);
-        console.log(data);
+        setError("");
+        // console.log(data);
         }
         catch(err){
-          console.log(err.message)
-          setError(err.message)
+          // console.log(err.message)
+          if(err.name !== "AbortError"){
+            setError(err.message);
+          }
         }
         finally{
           setIsLoading(false)
@@ -111,8 +122,11 @@ export default function App() {
         setError("");
         return;
       }
-      
+      handleCloseMovie();
     fetchMovies();    
+    return function(){
+      controller.abort();
+    }
 }, [query]);
 
   return (
@@ -130,10 +144,10 @@ export default function App() {
           {error && <ErrorMessage message={error} />}
         </Box>
         <Box>
-         {selectedId ? ( <MovieDetails selectedId={selectedId} onCloseMovie={handleCloseMovie} /> ) : (
+         {selectedId ? ( <MovieDetails selectedId={selectedId} onCloseMovie={handleCloseMovie} onAddWatched={handleAddWatched} watched={watched}/> ) : (
           <>
               <WatchedSummery watched={watched} />
-              <WatchMovieList watched={watched} />
+              <WatchMovieList watched={watched} onDeleteWatched={handleDeleteWatched}/>
           </>
           )}
         </Box>
@@ -265,11 +279,112 @@ function Movie({ movie , onSelectedMovie}) {
   )
 }
 
-function MovieDetails({selectedId, onCloseMovie}){
+function MovieDetails({selectedId, onCloseMovie, onAddWatched, watched}){
+  const [movie, setMovie]=useState({});
+  const [isLoading,setIsLoading]=useState(false);
+  const [userRating,setUserRating]=useState("");
+  const isWatched = watched.map(movie => movie.imdbID).includes(selectedId);
+  // console.log(isWatched);
+  const isWatchedUserRating = watched.find(movie=>movie.imdbID===selectedId)?.userRating;
+  const {
+    Title: title,
+    Year: year,
+    Poster: poster,
+    Released: released,
+    Runtime: runtime,
+    imdbRating,
+    Plot: plot,
+    Actors: actors,
+    Director: director,
+    Genre: genre,
+  } = movie;
+    // KeyPress
+  useEffect (function (){
+    function CallBack(e){
+      if(e.key === "Escape"){
+        onCloseMovie();
+        // console.log("Closing Movie");
+      }
+    }
+    document.addEventListener("keydown", CallBack);
+    return function(){
+      document.removeEventListener("keydown", CallBack);
+    }
+  }, [onCloseMovie]);
+  function handleAdd(){
+    const newWatchMovie={
+      imdbID:selectedId,
+      title,
+      year,
+      poster,
+      imdbRating:Number(imdbRating),
+      runtime:Number(runtime.split(" ")[0]),
+      userRating,
+    }
+    onAddWatched(newWatchMovie);
+    onCloseMovie();
+  }
+
+  useEffect(function() {
+    setIsLoading(true);
+    async function getMovieDetails(){
+      const res = await fetch(
+            `http://www.omdbapi.com/?apikey=${KEY}&i=${selectedId}`
+        );
+      const data = await res.json();
+      // console.log(data);
+      setMovie(data);
+      setIsLoading(false);
+    }
+    getMovieDetails();
+  }, [selectedId]);
+
+  // update title on movie details appear
+  useEffect (function(){
+    if(!title) return;
+    document.title=`Movie | ${title}`
+    // cleanup function
+    return function(){
+      document.title=`PopcornMovies`;
+      // console.log(`clean up effect for movie ${title}`)
+    }
+  }, [title])
+  // close 
+
+
   return (
     <div className="details">
-      <button className="btn-back" onClick={onCloseMovie} ><span>&larr;</span></button>
+      { isLoading ? <Loader /> :
+      <>
+      <header>
+        <button className="btn-back" onClick={onCloseMovie} ><span>&larr;</span></button>
+        <img src={poster} alt={`Poster of ${movie}`} />
+        <div className="details-overview">
+          <h2>{title}</h2>
+          <p>{released} &bull; {runtime}</p>
+          
+        </div>
+      </header>
+      <section>
+        <div className="rating">
+          {!isWatched ?  
+          <>
+            <StarRating maxStar={"10"} maxRating={10} size={24} onSetRating={setUserRating}/>
+            {userRating > 0 && (
+              <button className="btn-add" onClick={handleAdd}>+ Add to List</button>
+            )}
+          </> 
+          :<p>You already rated this movie  {'🌟'}  {isWatchedUserRating}  </p>
+          }
+        </div>
+        <p>
+          <em>{plot}</em>
+        </p>
+        <p>Actors : {actors}</p>
+      </section>
       <p>{selectedId}</p>
+      </>
+      }
     </div>
   )
 }
@@ -303,21 +418,21 @@ function WatchedSummery({ watched }) {
   )
 }
 
-function WatchMovieList({ watched }) {
+function WatchMovieList({ watched, onDeleteWatched }) {
   return (
     <ul className="list">
       {watched.map((movie) => (
-        <WatchedMovies movie={movie} key={movie.imdbID} />
+        <WatchedMovies movie={movie} key={movie.imdbID} onDeleteWatched={onDeleteWatched} />
       ))}
     </ul>
   )
 }
 
-function WatchedMovies({ movie }) {
+function WatchedMovies({ movie,onDeleteWatched }) {
   return (
     <li>
-      <img src={movie.Poster} alt={`${movie.Title} poster`} />
-      <h3>{movie.Title}</h3>
+      <img src={movie.poster} alt={`${movie.title} poster`} />
+      <h3>{movie.title}</h3>
       <div>
         <p>
           <span>⭐️</span>
@@ -331,6 +446,7 @@ function WatchedMovies({ movie }) {
           <span>⏳</span>
           <span>{movie.runtime} min</span>
         </p>
+        <button className="btn-delete" onClick={()=>onDeleteWatched(movie.imdbID)}>x</button>
       </div>
     </li>
   )
